@@ -27,6 +27,10 @@ TRANSLATIONS = {
     'apply the changes to buffer without saving': '应用修改到缓冲区（不保存）',
     'apply the changes to buffer and save': '应用修改并保存',
     'undo the last changes applied': '撤销上次应用的修改',
+    'execute command under cursor': '执行光标下的命令',
+    'edit command under cursor': '编辑光标下的命令',
+    'preview the help information': '预览帮助信息',
+    'close the preview window or quit': '关闭预览窗口或退出',
 }
 
 
@@ -54,6 +58,7 @@ def install():
         'bufTagExpl': 'BufTagExplManager',
         'functionExpl': 'FunctionExplManager',
         'rgExpl': 'RgExplManager',
+        'gitExpl': 'GitExplManager',
     }
     for module_name, class_name in managers.items():
         cls = getattr(import_module('leaderf.' + module_name), class_name)

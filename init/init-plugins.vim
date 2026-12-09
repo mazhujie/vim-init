@@ -490,6 +490,7 @@ if index(g:bundle_group, 'leaderf') >= 0
 				\ "Tag": [["<ESC>", ':exec g:Lf_py "tagExplManager.quit()"<cr>']],
 				\ "BufTag": [["<ESC>", ':exec g:Lf_py "bufTagExplManager.quit()"<cr>']],
 				\ "Function": [["<ESC>", ':exec g:Lf_py "functionExplManager.quit()"<cr>']],
+				\ "Rg": [["<ESC>", ':exec g:Lf_py "rgExplManager.quit()"<cr>']],
 				\ }
 
 	else
