@@ -17,23 +17,33 @@
 
 
 "----------------------------------------------------------------------
-" INSERT 模式下使用 EMACS 键位
+" 保存与退出（对齐 Neovim）
 "----------------------------------------------------------------------
-inoremap <c-a> <home>
+nnoremap <silent> <c-s> :<c-u>write<cr>
+inoremap <silent> <c-s> <esc>:w<cr>
+nnoremap <c-q> :wq<cr>
+inoremap <c-q> <esc>:wq<cr>
+nnoremap <m-Q> :q!<cr>
+
+
+"----------------------------------------------------------------------
+" INSERT 模式下使用 EMACS 键位（对齐 Neovim）
+"----------------------------------------------------------------------
+inoremap <c-u> <c-g>u<c-u>
+inoremap <c-b> <left>
+inoremap <c-a> <esc>^i
 inoremap <c-e> <end>
 inoremap <c-d> <del>
 inoremap <c-_> <c-k>
 
 
 "----------------------------------------------------------------------
-" 设置 CTRL+HJKL 移动光标（INSERT 模式偶尔需要移动的方便些）
-" 使用 SecureCRT/XShell 等终端软件需设置：Backspace sends delete
-" 详见：http://www.skywind.me/blog/archives/2021
+" CTRL+HJKL：Normal 模式切换窗口（对齐 Neovim）；Insert 模式保留光标移动
 "----------------------------------------------------------------------
-noremap <C-h> <left>
-noremap <C-j> <down>
-noremap <C-k> <up>
-noremap <C-l> <right>
+nnoremap <silent> <C-h> <C-w>h
+nnoremap <silent> <C-j> <C-w>j
+nnoremap <silent> <C-k> <C-w>k
+nnoremap <silent> <C-l> <C-w>l
 inoremap <C-h> <left>
 inoremap <C-j> <down>
 inoremap <C-k> <up>
@@ -41,18 +51,19 @@ inoremap <C-l> <right>
 
 
 "----------------------------------------------------------------------
-" 命令模式的快速移动
+" 命令模式的快速移动（对齐 Neovim）
 "----------------------------------------------------------------------
-cnoremap <c-h> <left>
+cnoremap <c-h> <bs>
 cnoremap <c-j> <down>
 cnoremap <c-k> <up>
 cnoremap <c-l> <right>
 cnoremap <c-a> <home>
 cnoremap <c-e> <end>
-cnoremap <c-f> <c-d>
+cnoremap <c-f> <right>
 cnoremap <c-b> <left>
 cnoremap <c-d> <del>
 cnoremap <c-_> <c-k>
+cnoremap <c-t> <c-r>=expand('%:p:h') . '/'<cr>
 
 
 "----------------------------------------------------------------------
@@ -123,10 +134,43 @@ endif
 
 
 "----------------------------------------------------------------------
-" 缓存：插件 unimpaired 中定义了 [b, ]b 来切换缓存
+" 缓冲区管理（对齐 Neovim；unimpaired 的 [b, ]b 也可切换缓存）
 "----------------------------------------------------------------------
-noremap <silent> <leader>bn :bn<cr>
-noremap <silent> <leader>bp :bp<cr>
+function! s:BufDeleteKeepLayout() abort
+	let l:cur = bufnr('%')
+	if &modified
+		echohl ErrorMsg
+		echom 'E89: 当前缓冲区有未保存修改（如需强制关闭请用 :bd!）'
+		echohl None
+		return
+	endif
+	if !buflisted(l:cur)
+		bdelete
+		return
+	endif
+	let l:listed = filter(range(1, bufnr('$')), 'buflisted(v:val) && v:val != l:cur')
+	let l:alt = bufnr('#')
+	let l:target = (l:alt > 0 && l:alt != l:cur && buflisted(l:alt)) ? l:alt : (empty(l:listed) ? -1 : l:listed[-1])
+	let l:curwin = win_getid()
+	for l:win in win_findbuf(l:cur)
+		call win_gotoid(l:win)
+		if l:target > 0
+			execute 'silent buffer ' . l:target
+		else
+			enew
+			let l:target = bufnr('%')
+		endif
+	endfor
+	call win_gotoid(l:curwin)
+	if bufexists(l:cur)
+		execute 'silent bdelete ' . l:cur
+	endif
+endfunction
+
+nnoremap <silent> <leader>bn :<c-u>enew<cr>
+nnoremap <silent> <m-i> :bnext<cr>
+nnoremap <silent> <m-o> :bprevious<cr>
+nnoremap <silent> <m-q> :call <SID>BufDeleteKeepLayout()<cr>
 
 
 "----------------------------------------------------------------------
@@ -164,22 +208,47 @@ noremap <silent><m-right> :call Tab_MoveRight()<cr>
 
 
 "----------------------------------------------------------------------
-" ALT 键移动增强
+" ALT 键窗口缩放（Normal 对齐 Neovim smart-splits）与移动增强
 "----------------------------------------------------------------------
+function! s:SmartResize(dir) abort
+	let l:step = 3
+	if a:dir ==# 'h'
+		if winnr() != winnr('l')
+			execute 'vertical resize -' . l:step
+		elseif winnr() != winnr('h')
+			execute 'vertical resize +' . l:step
+		endif
+	elseif a:dir ==# 'l'
+		if winnr() != winnr('l')
+			execute 'vertical resize +' . l:step
+		elseif winnr() != winnr('h')
+			execute 'vertical resize -' . l:step
+		endif
+	elseif a:dir ==# 'j'
+		if winnr() != winnr('j')
+			execute 'resize +' . l:step
+		elseif winnr() != winnr('k')
+			execute 'resize -' . l:step
+		endif
+	elseif a:dir ==# 'k'
+		if winnr() != winnr('j')
+			execute 'resize -' . l:step
+		elseif winnr() != winnr('k')
+			execute 'resize +' . l:step
+		endif
+	endif
+endfunction
 
-" ALT+h/l 快速左右按单词移动（正常模式+插入模式）
-noremap <m-h> b
-noremap <m-l> w
+nnoremap <silent> <m-h> :call <SID>SmartResize('h')<cr>
+nnoremap <silent> <m-l> :call <SID>SmartResize('l')<cr>
+nnoremap <silent> <m-j> :call <SID>SmartResize('j')<cr>
+nnoremap <silent> <m-k> :call <SID>SmartResize('k')<cr>
+
+" Insert / Command 模式保留 ALT 移动增强
 inoremap <m-h> <c-left>
 inoremap <m-l> <c-right>
-
-" ALT+j/k 逻辑跳转下一行/上一行（按 wrap 逻辑换行进行跳转） 
-noremap <m-j> gj
-noremap <m-k> gk
 inoremap <m-j> <c-\><c-o>gj
 inoremap <m-k> <c-\><c-o>gk
-
-" 命令模式下的相同快捷
 cnoremap <m-h> <c-left>
 cnoremap <m-l> <c-right>
 
@@ -189,9 +258,66 @@ inoremap <m-y> <c-\><c-o>d$
 
 
 "----------------------------------------------------------------------
-" 窗口切换：ALT+SHIFT+hjkl
-" 传统的 CTRL+hjkl 移动窗口不适用于 vim 8.1 的终端模式，CTRL+hjkl 在
-" bash/zsh 及带文本界面的程序中都是重要键位需要保留，不能 tnoremap 的
+" 高频编辑增强（对齐 Neovim）
+"----------------------------------------------------------------------
+vnoremap < <gv
+vnoremap > >gv
+vnoremap J :m '>+1<cr>gv=gv
+vnoremap K :m '<-2<cr>gv=gv
+
+nnoremap Y y$
+nnoremap n nzzzv
+nnoremap N Nzzzv
+nnoremap J mzJ`z
+nnoremap <silent> <s-tab> za
+nnoremap <leader>o :setlocal spell! spelllang=en_us<cr>
+nnoremap <silent> <leader><esc> :nohlsearch<cr>
+
+" 自动清除搜索高亮（参考 vim-cool，避免终端下直接映射 <Esc> 冲突）
+nnoremap <silent> <Plug>(AutoStopHL) <Cmd>nohlsearch<CR>
+inoremap <silent> <Plug>(AutoStopHL) <Cmd>nohlsearch<CR>
+
+function! s:StopSearchHL() abort
+	if v:hlsearch
+		call feedkeys("\<Plug>(AutoStopHL)", 'm')
+	endif
+endfunction
+
+function! s:AutoSearchHL() abort
+	if !v:hlsearch || mode() !=# 'n' || empty(@/)
+		return
+	endif
+	let l:view = winsaveview()
+	let l:pos = getpos('.')
+	let l:byte = line2byte('.') + col('.') - (v:searchforward ? 2 : 0)
+	if l:byte <= 0
+		if match(getline(1), @/) != 0
+			call s:StopSearchHL()
+		endif
+		return
+	endif
+	try
+		silent! execute 'keepjumps goto ' . l:byte
+		silent keepjumps normal! n
+		if getpos('.') != l:pos
+			call s:StopSearchHL()
+		endif
+	catch
+		call s:StopSearchHL()
+	finally
+		call winrestview(l:view)
+	endtry
+endfunction
+
+augroup VimAutoNoHL
+	autocmd!
+	autocmd CursorMoved * call s:AutoSearchHL()
+	autocmd InsertEnter * call s:StopSearchHL()
+augroup END
+
+
+"----------------------------------------------------------------------
+" 窗口切换备用键（ALT+SHIFT+hjkl）与终端模式支持
 "----------------------------------------------------------------------
 noremap <m-H> <c-w>h
 noremap <m-L> <c-w>l
@@ -205,19 +331,29 @@ inoremap <m-K> <esc><c-w>k
 if has('terminal') && exists(':terminal') == 2 && has('patch-8.1.1')
 	" vim 8.1 支持 termwinkey ，不需要把 terminal 切换成 normal 模式
 	" 设置 termwinkey 为 CTRL 加减号（GVIM），有些终端下是 CTRL+?
-	" 后面四个键位是搭配 termwinkey 的，如果 termwinkey 更改，也要改
+	" 后面键位搭配 termwinkey 使用，如果 termwinkey 更改，也要改
 	set termwinkey=<c-_>
+	tnoremap <silent> <c-w>h <c-_>h
+	tnoremap <silent> <c-w>l <c-_>l
+	tnoremap <silent> <c-w>j <c-_>j
+	tnoremap <silent> <c-w>k <c-_>k
 	tnoremap <m-H> <c-_>h
 	tnoremap <m-L> <c-_>l
 	tnoremap <m-J> <c-_>j
 	tnoremap <m-K> <c-_>k
+	tnoremap <silent> <esc><esc> <c-\><c-n>
 	tnoremap <m-q> <c-\><c-n>
 elseif has('nvim')
 	" neovim 没有 termwinkey 支持，必须把 terminal 切换回 normal 模式
+	tnoremap <silent> <c-w>h <c-\><c-n><c-w>h
+	tnoremap <silent> <c-w>l <c-\><c-n><c-w>l
+	tnoremap <silent> <c-w>j <c-\><c-n><c-w>j
+	tnoremap <silent> <c-w>k <c-\><c-n><c-w>k
 	tnoremap <m-H> <c-\><c-n><c-w>h
 	tnoremap <m-L> <c-\><c-n><c-w>l
 	tnoremap <m-J> <c-\><c-n><c-w>j
 	tnoremap <m-K> <c-\><c-n><c-w>k
+	tnoremap <silent> <esc><esc> <c-\><c-n>
 	tnoremap <m-q> <c-\><c-n>
 endif
 

@@ -307,11 +307,14 @@ endif
 " NERDTree
 "----------------------------------------------------------------------
 if index(g:bundle_group, 'nerdtree') >= 0
-	Plug 'scrooloose/nerdtree', {'on': ['NERDTree', 'NERDTreeFocus', 'NERDTreeToggle', 'NERDTreeCWD', 'NERDTreeFind'] }
+	Plug 'scrooloose/nerdtree', {'on': ['NERDTree', 'NERDTreeFocus', 'NERDTreeToggle', 'NERDTreeCWD', 'NERDTreeFind', 'NERDTreeRefreshRoot'] }
 	Plug 'tiagofumo/vim-nerdtree-syntax-highlight'
 	let g:NERDTreeMinimalUI = 1
 	let g:NERDTreeDirArrows = 1
 	let g:NERDTreeHijackNetrw = 0
+	nnoremap <silent> <c-n> :NERDTreeToggle<cr>
+	nnoremap <silent> <leader>nf :NERDTreeFind<cr>
+	nnoremap <silent> <leader>nr :NERDTreeRefreshRoot<cr>
 	noremap <space>nn :NERDTree<cr>
 	noremap <space>no :NERDTreeFocus<cr>
 	noremap <space>nm :NERDTreeMirror<cr>
@@ -421,14 +424,20 @@ if index(g:bundle_group, 'leaderf') >= 0
 	if has('python') || has('python3')
 		Plug 'Yggdroot/LeaderF'
 
-		" CTRL+p 打开文件模糊匹配
-		let g:Lf_ShortcutF = '<c-p>'
+		" 禁用 LeaderF 默认 <C-p> 映射，将 <C-p> 留给 :MapHelp（对齐 Neovim）
+		let g:Lf_ShortcutF = ''
 
 		" ALT+n 打开 buffer 模糊匹配
 		let g:Lf_ShortcutB = '<m-n>'
 
-		" CTRL+n 打开最近使用的文件 MRU，进行模糊匹配
-		noremap <c-n> :LeaderfMru<cr>
+		" 搜索快捷键（对齐 Neovim <Space>f*）
+		nnoremap <silent> <leader>ff :Leaderf file<cr>
+		nnoremap <silent> <leader>fp :Leaderf rg --live<cr>
+		xmap <silent> <leader>fs <Plug>LeaderfRgVisualLiteralNoBoundary
+		nnoremap <silent> <leader>fr :Leaderf rg --recall<cr>
+		nnoremap <silent> <leader>fg :Leaderf git<cr>
+		nnoremap <silent> <leader>fb :Leaderf buffer<cr>
+		nnoremap <silent> <leader>fo :Leaderf mru<cr>
 
 		" ALT+p 打开函数列表，按 i 进入模糊匹配，ESC 退出
 		noremap <m-p> :LeaderfFunction!<cr>
@@ -504,11 +513,11 @@ if index(g:bundle_group, 'leaderf') >= 0
 		let g:ctrlp_root_markers = ['.project', '.root', '.svn', '.git']
 		let g:ctrlp_working_path = 0
 
-		" CTRL+p 打开文件模糊匹配
-		noremap <c-p> :CtrlP<cr>
+		" <Leader>ff 打开文件模糊匹配（对齐 Neovim）
+		nnoremap <silent> <leader>ff :CtrlP<cr>
 
-		" CTRL+n 打开最近访问过的文件的匹配
-		noremap <c-n> :CtrlPMRUFiles<cr>
+		" <Leader>fo 打开最近访问过的文件的匹配
+		nnoremap <silent> <leader>fo :CtrlPMRUFiles<cr>
 
 		" ALT+p 显示当前文件的函数列表
 		noremap <m-p> :CtrlPFunky<cr>
